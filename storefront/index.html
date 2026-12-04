@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Camiguin Market — Storefront</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Camiguin Market</h1>
+    <nav>
+      <a href="/">Catalog</a>
+    </nav>
+    <div class="search-wrapper">
+      <input id="search-input" type="text" placeholder="Search products…" class="search-input" aria-label="Search products" />
+    </div>
+  </header>
+
+  <main class="catalog">
+    <section id="loading" hidden>
+      <p>Loading products…</p>
+    </section>
+    <section id="error" hidden></section>
+    <section id="products" hidden></section>
+
+    <ul id="product-list" class="product-list"></ul>
+
+  <!-- Detail view placeholder -->
+  <div id="detail-view" class="detail-view" hidden>
+    <button class="back-link" aria-label="Back to catalog">← Back to catalog</button>
+    <h2 id="detail-product-name" class="detail-name"></h2>
+    <picture>
+      <img id="detail-product-image" src="" alt="Product image" loading="lazy" />
+    </picture>
+    <dl class="detail-specs"></dl>
+    <div id="card-element" style="width:100%; max-width:400px;"></div>
+  </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Camiguin Market. Data from Appwrite.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+<script src="https://js.stripe.com/v3/"></script>
+</body>
+</html>
