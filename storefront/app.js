@@ -102,10 +102,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // simple hash‑based routing for product detail pages
   const hash = window.location.hash;
-  if (hash.startsWith('#/product/')) {
+      if (hash.startsWith('#/product/')) {
     const productId = hash.substring('#/product/'.length);
     loadProductDetail(productId);
-    initStripePayment();
+    // GCash reference is shown on pay‑button click; no Stripe initialisation needed
   }
 
   // detail‑view interactions
@@ -177,6 +177,19 @@ async function loadProductDetail(productId) {
     payBtn.dataset.orderId = productId;
     payBtn.textContent = 'Pay now';
     document.getElementById('detail-view').appendChild(payBtn);
+    payBtn.addEventListener('click', async () => {
+      try {
+        const resp = await fetch(`${API_BASE}?action=order.get&data={\"orderId\":\"${productId}\"});`;
+        const order = await resp.json();
+        const clientSecret = order?.clientSecret ?? order?.data?.clientSecret;
+        if (clientSecret) {
+          payBtn.textContent = `GCash Reference: ${clientSecret}`;
+          alert('GCash reference shown above – enter this code in the GCash app.');
+        }
+      } catch (err) {
+        console.error('Failed to fetch GCash reference:', err);
+      }
+    });
   } catch (err) {
     console.error('Failed to load product detail:', err);
     sectionLoading.hidden = true;
