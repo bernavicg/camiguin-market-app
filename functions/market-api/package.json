@@ -1,0 +1,10 @@
+{
+  "name": "market-api",
+  "private": true,
+  "version": "1.0.1",
+  "type": "module",
+  "main": "src/app.js",
+  "dependencies": {
+    "node-appwrite": "^17.0.0"
+  }
+}

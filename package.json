@@ -1,0 +1,15 @@
+{
+  "name": "camiguin-market",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed:categories": "node --env-file=.env scripts/seed-categories.mjs",
+    "test:unit": "node --test functions/market-api/src/lib/lib.test.js",
+    "test:m1": "node --env-file=.env tests/m1-permissions.mjs",
+    "test:m2": "node --env-file=.env tests/m2-orders.mjs"
+  },
+  "devDependencies": {
+    "node-appwrite": "^17.0.0",
+    "vite": "^8.4.1"
+  }
+}
