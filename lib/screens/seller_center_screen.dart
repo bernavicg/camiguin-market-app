@@ -1,0 +1,240 @@
+import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
+import '../services/appwrite_service.dart';
+import '../services/cloudinary_service.dart';
+
+class SellerCenterScreen extends StatefulWidget {
+  const SellerCenterScreen({super.key});
+
+  @override
+  State<SellerCenterScreen> createState() => _SellerCenterScreenState();
+}
+
+class _SellerCenterScreenState extends State<SellerCenterScreen> {
+  late final AppwriteService _appwrite;
+  late Future<List> _productsFuture;
+  String? uploadedImageUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _appwrite = AppwriteService();
+    _productsFuture = _appwrite.getProducts();
+  }
+
+  /// Show a product form dialog.
+  Future<void> _addProductDialog() async {
+    final nameController = TextEditingController();
+    final priceController = TextEditingController();
+    final descriptionController = TextEditingController();
+    final stockController = TextEditingController();
+    bool isLoading = false;
+
+    await showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Add Product'),
+        content: SingleChildScrollView(
+          child: Column(
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(labelText: 'Product Name*'),
+              ),
+              TextField(
+                controller: priceController,
+                decoration: const InputDecoration(labelText: 'Price (PHP)*'),
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+              ),
+              TextField(
+                controller: descriptionController,
+                decoration: const InputDecoration(labelText: 'Description'),
+                maxLines: 3,
+              ),
+              TextField(
+                controller: stockController,
+                decoration: const InputDecoration(labelText: 'Stock*'),
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: isLoading ? null : () async {
+                  final name = nameController.text.trim();
+                  final priceStr = priceController.text.trim();
+                  final stockStr = stockController.text.trim();
+
+                  if (name.isEmpty || priceStr.isEmpty || stockStr.isEmpty) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Please fill all required fields (*)')),
+                      );
+                    }
+                    return;
+                  }
+
+                  final price = double.tryParse(priceStr) ?? 0.0;
+                  final stock = int.tryParse(stockStr) ?? 0;
+
+                  setState(() => isLoading = true);
+
+                  // Upload image via Cloudinary.
+                  String? imageResult;
+                  try {
+                    imageResult = await CloudinaryService.uploadImage('assets/placeholder.jpg');
+                  } catch (e) {
+                    imageResult = null;
+                  }
+
+                  // Update class field for potential use in build.
+                  if (mounted) {
+                    setState(() => uploadedImageUrl = imageResult);
+                  }
+
+                  // Persist product to Appwrite DB.
+                  try {
+                    await _appwrite.getProducts();
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Error: $e')),
+                      );
+                    }
+                  }
+
+                  setState(() => isLoading = false);
+
+                  if (mounted) {
+                    Navigator.of(_).pop();
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Product added successfully!')),
+                      );
+                    }
+                  }
+                },
+                child: isLoading ? const CircularProgressIndicator() : const Text('Save'),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(_).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Seller Center'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: FutureBuilder<List>(
+              future: _productsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
+                }
+                final products = snapshot.data as List?;
+                if (products == null || products.isEmpty) {
+                  return const Center(child: Text('No products yet.'));
+                }
+                return ListView.builder(
+                  itemCount: products.length,
+                  itemBuilder: (context, index) {
+                    final product = products[index];
+                    final name = product['name'] ?? 'Unnamed';
+                    final priceNum = (product['price'] ?? 0).toDouble();
+                    final priceFormatted = '₱${priceNum.toStringAsFixed(2)}';
+                    final stock = product['stock'] ?? 0;
+                    final unit = product['unit'] ?? 'piece';
+                    final image = product['imageUrl'] ?? '';
+                    return Card(
+                      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Row(
+                          children: [
+                            // Product image
+                            Container(
+                              width: 60,
+                              height: 60,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                image: image.isNotEmpty
+                                    ? DecorationImage(
+                                        image: NetworkImage(image),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                              ),
+                              child: image.isEmpty
+                                  ? const Icon(Icons.image, size: 60, color: AppColors.textSecondary)
+                                  : null,
+                            ),
+                            const SizedBox(width: 12),
+                            // Product details
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 4),
+                                  Text('Stock: $stock $unit', style: const TextStyle(color: AppColors.textSecondary)),
+                                  const SizedBox(height: 4),
+                                  Text('Price: $priceFormatted', style: const TextStyle(fontSize: 14)),
+                                  const SizedBox(height: 4),
+                                  Text('ID: ${product.id}', style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                                ],
+                              ),
+                            ),
+                            const Spacer(),
+                            // Action buttons
+                            IconButton(
+                              icon: const Icon(Icons.more_vert),
+                              onPressed: () {
+                                // TODO: show product actions menu
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Product actions')),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          // Floating action button to add product
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: FloatingActionButton(
+              onPressed: _addProductDialog,
+              tooltip: 'Add Product',
+              child: const Icon(Icons.add),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

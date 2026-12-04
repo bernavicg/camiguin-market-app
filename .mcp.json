@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "appwrite": {
-      "type": "http",
-      "url": "mcp.appwrite.io/"
-    }
-  }
-}

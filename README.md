@@ -1,38 +1,16 @@
-# README
+# camiguin_market
 
-## Appwrite MCP server (Claude Code)
+A new Flutter project.
 
-The Appwrite MCP server is configured in [.mcp.json](.mcp.json) and authenticates with OAuth, so
-there is no API key to set. That file is Claude Code's; VS Code does not read it.
+## Getting Started
 
-On VS Code, add the server to `.vscode/mcp.json` (workspace) or your user config, using a
-`servers` key instead of `mcpServers` and a `type` of `http`:
+This project is a starting point for a Flutter application.
 
-```json
-{ "servers": { "appwrite": { "type": "http", "url": "mcp.appwrite.io/" } } }
-```
+A few resources to get you started if this is your first Flutter project:
 
-Sign in once per machine:
+- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
 
-```bash
-claude mcp login appwrite --no-browser
-```
-
-Open the printed authorization URL, sign in to Appwrite and approve the scopes. The browser then
-redirects to a `localhost` callback URL that fails to load — copy that whole URL from the address bar,
-paste it back at the `Or paste the redirect URL here:` prompt and press Enter.
-
-Confirm the login took:
-
-```bash
-claude mcp list
-```
-
-`appwrite` should show `✔ Connected`; `! Needs authentication` means the callback URL was not
-pasted correctly, so rerun the login.
-
-If it shows `✘ Failed to connect`, check that `claude mcp get appwrite` reports the expected URL
-(`mcp.appwrite.io/`) and that no `Authorization` header is configured for the server: a rejected
-header is reported as a failure and does not fall back to OAuth, so remove it to use the login flow.
-
-Tokens are stored and refreshed automatically after that — `claude mcp logout appwrite` clears them.
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.
