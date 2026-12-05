@@ -4,9 +4,14 @@ import '../services/appwrite_service.dart';
 
 /// Standalone sign-in / create-account screen.
 ///
-/// Pops with `true` once a session exists so the caller can refresh.
+/// When pushed it pops with `true` once a session exists; when shown as the
+/// launch screen it calls [onSignedIn] instead.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.onSignedIn});
+
+  /// Called after a successful sign-in or account creation, when the screen
+  /// cannot be popped (e.g. it is the launch screen).
+  final VoidCallback? onSignedIn;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -54,7 +59,12 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      final onSignedIn = widget.onSignedIn;
+      if (onSignedIn != null) {
+        onSignedIn();
+      } else if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop(true);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);

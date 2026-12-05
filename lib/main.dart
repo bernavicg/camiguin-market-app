@@ -6,7 +6,9 @@ import 'screens/cart_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/seller_center_screen.dart';
 import 'screens/admin_dashboard_screen.dart';
+import 'screens/login_screen.dart';
 import 'theme/app_colors.dart';
+import 'services/appwrite_service.dart';
 import 'services/cart_service.dart';
 
 void main() {
@@ -49,8 +51,51 @@ class CamiguinMarketApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const MainNavigationScreen(),
+      home: const AuthGate(),
     );
+  }
+}
+
+/// Shows the login screen at launch until an Appwrite session exists.
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  bool _checking = true;
+  bool _signedIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    final user = await AppwriteService().getCurrentUser();
+    if (!mounted) return;
+    setState(() {
+      _signedIn = user != null;
+      _checking = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_checking) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!_signedIn) {
+      return LoginScreen(
+        onSignedIn: () {
+          if (mounted) setState(() => _signedIn = true);
+        },
+      );
+    }
+    return const MainNavigationScreen();
   }
 }
 

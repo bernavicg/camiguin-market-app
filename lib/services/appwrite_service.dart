@@ -41,9 +41,14 @@ class AppwriteService {
     await _account.deleteSession(sessionId: 'current');
   }
 
-  /// Retrieve the currently logged-in user.
+  /// Retrieve the currently logged-in user, or null when there is no session.
   Future<models.User?> getCurrentUser() async {
-    return await _account.get();
+    try {
+      return await _account.get();
+    } catch (_) {
+      // Appwrite throws (e.g. 401) instead of returning null without a session.
+      return null;
+    }
   }
 
   /// --- Database helpers (DB 'market'; collections: products, profiles, orders) ---
