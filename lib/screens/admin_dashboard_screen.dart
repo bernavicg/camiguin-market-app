@@ -158,16 +158,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 }
                 return DataTable(
                   columns: const [
-                    DataColumn(label: Text('Email')),
+                    DataColumn(label: Text('Display name')),
                     DataColumn(label: Text('User ID')),
-                    DataColumn(label: Text('Role')),
                   ],
                   rows: users.map((user) {
-                    final email = user['email'] ?? 'unknown';
+                    final name = user['displayName'] ?? 'unknown';
+                    final userId = (user['userId'] ?? user.id).toString();
+                    final shortId =
+                        userId.length > 8 ? '${userId.substring(0, 8)}...' : userId;
                     return DataRow(cells: [
-                      DataCell(Text(email)),
-                      DataCell(Text(user.id.substring(0, 8) + '...')),
-                      const DataCell(Text('Admin')),
+                      DataCell(Text(name)),
+                      DataCell(Text(shortId)),
                     ]);
                   }).toList(),
                 );

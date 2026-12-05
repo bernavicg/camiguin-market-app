@@ -54,10 +54,44 @@ class AppwriteService {
   /// Retrieve the currently logged-in user, or null when there is no session.
   Future<models.User?> getCurrentUser() async {
     try {
-      return await _account.get();
+      final user = await _account.get();
+      await _ensureProfile(user);
+      return user;
     } catch (_) {
       // Appwrite throws (e.g. 401) instead of returning null without a session.
       return null;
+    }
+  }
+
+  /// Create the signed-in user's `profiles` document when it is missing.
+  ///
+  /// Registering only creates the Appwrite account, but the app lists users
+  /// from the `profiles` collection, so without a document the account is
+  /// invisible in Admin → Users. The `userId` attribute is unique.
+  Future<void> _ensureProfile(models.User user) async {
+    try {
+      final existing = await _databases.listDocuments(
+        databaseId: 'market',
+        collectionId: 'profiles',
+        queries: [Query.equal('userId', user.$id), Query.limit(1)],
+      );
+      if (existing.documents.isNotEmpty) return;
+      await _databases.createDocument(
+        databaseId: 'market',
+        collectionId: 'profiles',
+        documentId: ID.unique(),
+        data: {
+          'userId': user.$id,
+          'displayName': user.name.isEmpty ? _displayName(user.email) : user.name,
+        },
+        permissions: [
+          Permission.read(Role.users()),
+          Permission.read(Role.user(user.$id)),
+          Permission.update(Role.user(user.$id)),
+        ],
+      );
+    } catch (_) {
+      // A missing profile must never block using the app.
     }
   }
 
