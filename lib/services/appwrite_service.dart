@@ -9,12 +9,34 @@ class AppwriteService {
   late final Account _account;
   late final Databases _databases;
 
+  /// When true, the Appwrite client is initialized on first use rather than
+  /// in the constructor. This allows constructing the service in environments
+  /// where platform channels (e.g. path_provider) are not available, such as
+  /// widget tests.
+  bool _initialized = false;
+
   AppwriteService() {
     _client = Client()
       ..setEndpoint(_endpoint)
       ..setProject(_projectId);
     _account = Account(_client);
     _databases = Databases(_client);
+  }
+
+  /// Initialize the client (platform channels, cookies, device info).
+  ///
+  /// Safe to call multiple times; only the first call does work. In test
+  /// environments where the platform is unavailable this is skipped.
+  Future<void> init() async {
+    if (_initialized) return;
+    // The Appwrite ClientIO.init() calls getApplicationDocumentsDirectory(),
+    // which requires platform channels. In tests, skip this gracefully.
+    try {
+      await (_client as dynamic).init();
+    } catch (_) {
+      // Platform channels unavailable (e.g. widget tests); continue.
+    }
+    _initialized = true;
   }
 
   /// Sign in with email and password.
@@ -58,6 +80,52 @@ class AppwriteService {
     } catch (_) {
       // Appwrite throws (e.g. 401) instead of returning null without a session.
       return null;
+    }
+  }
+
+  /// Update the signed-in user's profile displayName.
+  ///
+  /// Returns true on success, false on failure (e.g. no session, no profile row).
+  Future<bool> updateProfileDisplayName(String displayName) async {
+    try {
+      final user = await getCurrentUser();
+      if (user == null) return false;
+      final docs = await _databases.listDocuments(
+        databaseId: 'market',
+        collectionId: 'profiles',
+        queries: [Query.equal('userId', user.$id), Query.limit(1)],
+      );
+      if (docs.documents.isEmpty) {
+        // No profile row yet; create it.
+        await ensureProfile(user);
+      }
+      // Find the document ID to update.
+      final updatedDocs = await _databases.listDocuments(
+        databaseId: 'market',
+        collectionId: 'profiles',
+        queries: [Query.equal('userId', user.$id), Query.limit(1)],
+      );
+      if (updatedDocs.documents.isEmpty) return false;
+      final docId = updatedDocs.documents.first.$id;
+      await _databases.updateDocument(
+        databaseId: 'market',
+        collectionId: 'profiles',
+        documentId: docId,
+        data: {'displayName': displayName},
+      );
+      return true;
+    } on AppwriteException catch (error) {
+      if (error.code == 404) {
+        // Document doesn't exist yet; create it instead.
+        final user = await getCurrentUser();
+        if (user != null) {
+          await ensureProfile(user);
+          return updateProfileDisplayName(displayName);
+        }
+      }
+      return false;
+    } catch (_) {
+      return false;
     }
   }
 

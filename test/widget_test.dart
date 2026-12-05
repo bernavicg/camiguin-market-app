@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:camiguin_market/screens/login_screen.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   testWidgets('Login screen signs in or creates an account', (
     WidgetTester tester,
   ) async {

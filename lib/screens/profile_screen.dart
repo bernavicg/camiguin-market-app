@@ -25,11 +25,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     setState(() {
       _isLoggedIn = user != null;
-      _displayName = user?.email;
+      _displayName = user != null ? (user.name?.isNotEmpty ?? false ? user.name : user.email) : null;
     });
   }
 
-  /// Open the sign-in / create-account screen and refresh on return.
   Future<void> _openLogin() async {
     final signedIn = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -63,6 +62,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// Update the profile's displayName field in the DB via the service.
+  Future<void> _updateProfileDisplayName(String displayName) async {
+    final success = await AppwriteService().updateProfileDisplayName(displayName);
+    if (success && mounted) {
+      setState(() => _displayName = displayName);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Display name updated')),
+      );
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to update display name')),
+      );
+    }
+  }
+
+  /// Show a dialog to edit the user's display name.
+  Future<bool?> _editDisplayName(String currentName) async {
+    final TextEditingController controller =
+        TextEditingController(text: currentName ?? '');
+    return showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Edit display name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Display name (1-128 chars)'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              final proposed = controller.text.trim();
+              if (proposed.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Display name cannot be empty')),
+                );
+                return;
+              }
+              if (proposed.length > 128) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Display name must be at most 128 chars')),
+                );
+                return;
+              }
+              if (!mounted) return;
+              await _updateProfileDisplayName(proposed);
+              Navigator.of(context).pop(true);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoggedIn) {
@@ -94,6 +152,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () => _editDisplayName(_displayName ?? ''),
+              icon: const Icon(Icons.edit),
+              label: const Text('Edit display name'),
+            ),
+            const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _logout,
               style: ElevatedButton.styleFrom(
