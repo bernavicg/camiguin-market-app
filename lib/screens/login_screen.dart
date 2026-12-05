@@ -1,3 +1,4 @@
+import 'package:appwrite/appwrite.dart' show AppwriteException;
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../services/appwrite_service.dart';
@@ -65,17 +66,42 @@ class _LoginScreenState extends State<LoginScreen> {
       } else if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop(true);
       }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isCreating ? 'Create account failed: $e' : 'Sign in failed: $e',
-          ),
-        ),
-      );
+    } on AppwriteException catch (error) {
+      _showError(_messageFor(error, isCreating));
+    } catch (error) {
+      _showError(_attemptFailed(error, isCreating));
     }
+  }
+
+  /// Shown when the device could not reach the Appwrite server at all.
+  static const _unreachableMessage =
+      'Cannot reach the server. Check your internet connection and try again.';
+
+  /// Stops the spinner and shows [message] after a failed attempt.
+  void _showError(String message) {
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  /// A message for an [AppwriteException].
+  ///
+  /// The SDK rethrows every transport failure (failed DNS lookup, refused
+  /// connection, timeout) as an [AppwriteException] built from the inner
+  /// `ClientException`/`SocketException`, so it carries neither a status code
+  /// nor an error type. A reply from the server always carries one, so those
+  /// two nulls separate an unreachable server from a rejected sign-in.
+  static String _messageFor(AppwriteException error, bool isCreating) {
+    if (error.code == null && error.type == null) return _unreachableMessage;
+    return _attemptFailed(error, isCreating);
+  }
+
+  static String _attemptFailed(Object error, bool isCreating) {
+    return isCreating
+        ? 'Create account failed: $error'
+        : 'Sign in failed: $error';
   }
 
   void _toggleMode() {
