@@ -14,12 +14,34 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   late Future<List> _usersFuture;
   late Future<List> _ordersFuture;
 
+  int _userCount = 0;
+  int _orderCount = 0;
+  double _totalRevenue = 0.0;
+
   @override
   void initState() {
     super.initState();
     _appwrite = AppwriteService();
     _usersFuture = _appwrite.getUsers();
     _ordersFuture = _appwrite.getOrders();
+
+    // Kick off KPI computation once; do NOT call setState inside build().
+    _usersFuture.then((List? usersList) {
+      if (mounted) setState(() => _userCount = usersList?.length ?? 0);
+    });
+    _ordersFuture.then((List? ordersList) {
+      if (mounted) {
+        setState(() {
+          _orderCount = ordersList?.length ?? 0;
+          _totalRevenue = ordersList?.fold<double>(0, (sum, order) {
+                final totalStr = order.data['total']?.toString() ?? '0';
+                final totalNum = double.tryParse(totalStr) ?? 0.0;
+                return sum + totalNum;
+              }) ??
+              0.0;
+        });
+      }
+    });
   }
 
   /// Build a KPI card widget.
@@ -73,31 +95,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Compute KPI values from the futures.
-    int userCount = 0;
-    int orderCount = 0;
-    double totalRevenue = 0.0;
-
-    // Evaluate futures synchronically for KPI cards.
-    _usersFuture.then((List? usersList) {
-      if (mounted) {
-        setState(() => userCount = usersList?.length ?? 0);
-      }
-    });
-
-    _ordersFuture.then((List? ordersList) {
-      if (mounted) {
-        setState(() {
-          orderCount = ordersList?.length ?? 0;
-          totalRevenue = ordersList?.fold<double>(0, (sum, order) {
-            final totalStr = order.data['total']?.toString() ?? '0';
-            final totalNum = double.tryParse(totalStr) ?? 0.0;
-            return sum + totalNum;
-          }) ?? 0.0;
-        });
-      }
-    });
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Admin Dashboard'),
@@ -115,21 +112,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               children: [
                 _kpiCard(
                   label: 'Total Users',
-                  value: userCount.toString(),
+                  value: _userCount.toString(),
                   icon: Icons.people,
                   color: AppColors.primary,
                 ),
                 const SizedBox(width: 12),
                 _kpiCard(
                   label: 'Total Orders',
-                  value: orderCount.toString(),
+                  value: _orderCount.toString(),
                   icon: Icons.shopping_cart,
                   color: AppColors.accent,
                 ),
                 const SizedBox(width: 12),
                 _kpiCard(
                   label: 'Total Revenue',
-                  value: '₱${totalRevenue.toStringAsFixed(2)}',
+                  value: '₱${_totalRevenue.toStringAsFixed(2)}',
                   icon: Icons.attach_money,
                   color: AppColors.success,
                 ),
