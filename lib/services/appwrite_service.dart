@@ -63,12 +63,19 @@ class AppwriteService {
     }
   }
 
+  /// The error from the last failed `profiles` document creation, if any.
+  ///
+  /// Profile creation must not block signing in, so it is not thrown here;
+  /// callers that can show it (e.g. the login screen) read it afterwards.
+  Object? profileError;
+
   /// Create the signed-in user's `profiles` document when it is missing.
   ///
   /// Registering only creates the Appwrite account, but the app lists users
   /// from the `profiles` collection, so without a document the account is
   /// invisible in Admin → Users. The `userId` attribute is unique.
   Future<void> _ensureProfile(models.User user) async {
+    profileError = null;
     try {
       final existing = await _databases.listDocuments(
         databaseId: 'market',
@@ -90,8 +97,10 @@ class AppwriteService {
           Permission.update(Role.user(user.$id)),
         ],
       );
-    } catch (_) {
-      // A missing profile must never block using the app.
+    } catch (error) {
+      // A missing profile must never block using the app, but keep the error
+      // so the screen that signed in can show it.
+      profileError = error;
     }
   }
 

@@ -60,6 +60,16 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
       if (!mounted) return;
+      final profileError = service.profileError;
+      if (profileError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Signed in, but saving your profile failed: $profileError',
+            ),
+          ),
+        );
+      }
       final onSignedIn = widget.onSignedIn;
       if (onSignedIn != null) {
         onSignedIn();
