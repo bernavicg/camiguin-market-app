@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../services/cart_service.dart';
+import '../services/appwrite_service.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -10,6 +11,7 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
+  final AppwriteService _appwrite = AppwriteService();
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -33,8 +35,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _placeOrder() async {
     if (!_formKey.currentState!.validate()) return;
+    final cart = CartService.instance;
+    final productIds = cart.items.map((item) => item.product.id).toList();
+    final total = cart.total;
     setState(() => _placing = true);
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      String buyerId = 'guest';
+      try {
+        final user = await _appwrite.getCurrentUser();
+        buyerId = user?.$id ?? 'guest';
+      } catch (_) {
+        buyerId = 'guest';
+      }
+      await _appwrite.createOrder(
+        buyerId: buyerId,
+        productIds: productIds,
+        total: total,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _placing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to place order: $e')),
+      );
+      return;
+    }
     if (!mounted) return;
     CartService.instance.clear();
     setState(() => _placing = false);

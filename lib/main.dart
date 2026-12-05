@@ -124,6 +124,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 activeIcon: Icon(Icons.storefront),
                 label: 'Seller',
               ),
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.admin_panel_settings_outlined),
+                activeIcon: Icon(Icons.admin_panel_settings),
+                label: 'Admin',
+              ),
             ],
           );
         },

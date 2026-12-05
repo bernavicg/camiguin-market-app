@@ -86,4 +86,83 @@ class AppwriteService {
       throw Exception('Failed to fetch orders: $e');
     }
   }
+
+  /// Create a product document.
+  Future<models.Document> createProduct({
+    required String name,
+    required double price,
+    required String description,
+    required int stock,
+    String imageUrl = '',
+    String sellerId = '',
+  }) async {
+    try {
+      return await _databases.createDocument(
+        databaseId: 'market',
+        collectionId: 'products',
+        documentId: ID.unique(),
+        data: {
+          'name': name,
+          'price': price,
+          'description': description,
+          'stock': stock,
+          'imageUrl': imageUrl,
+          'sellerId': sellerId,
+        },
+      );
+    } catch (e) {
+      throw Exception('Failed to create product: $e');
+    }
+  }
+
+  /// Update a product document.
+  Future<void> updateProduct(String productId, Map<String, dynamic> data) async {
+    try {
+      await _databases.updateDocument(
+        databaseId: 'market',
+        collectionId: 'products',
+        documentId: productId,
+        data: data,
+      );
+    } catch (e) {
+      throw Exception('Failed to update product: $e');
+    }
+  }
+
+  /// Delete a product document.
+  Future<void> deleteProduct(String productId) async {
+    try {
+      await _databases.deleteDocument(
+        databaseId: 'market',
+        collectionId: 'products',
+        documentId: productId,
+      );
+    } catch (e) {
+      throw Exception('Failed to delete product: $e');
+    }
+  }
+
+  /// Create an order document.
+  Future<models.Document> createOrder({
+    required String buyerId,
+    required List<String> productIds,
+    required double total,
+    String status = 'pending',
+  }) async {
+    try {
+      return await _databases.createDocument(
+        databaseId: 'market',
+        collectionId: 'orders',
+        documentId: ID.unique(),
+        data: {
+          'buyerId': buyerId,
+          'productIds': productIds,
+          'total': total,
+          'status': status,
+        },
+      );
+    } catch (e) {
+      throw Exception('Failed to create order: $e');
+    }
+  }
 }

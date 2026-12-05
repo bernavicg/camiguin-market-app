@@ -72,9 +72,16 @@ class _SellerCenterScreenState extends State<SellerCenterScreen> {
                     return;
                   }
 
-                  // Parse values for validation; actual persistence handled by backend.
-                  double.tryParse(priceStr);
-                  int.tryParse(stockStr);
+                  final price = double.tryParse(priceStr);
+                  final stock = int.tryParse(stockStr);
+                  if (price == null || stock == null) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Invalid price or stock value')),
+                      );
+                    }
+                    return;
+                  }
 
                   setState(() => isLoading = true);
 
@@ -93,13 +100,25 @@ class _SellerCenterScreenState extends State<SellerCenterScreen> {
 
                   // Persist product to Appwrite DB.
                   try {
-                    await _appwrite.getProducts();
+                    await _appwrite.createProduct(
+                      name: name,
+                      price: price,
+                      description: descriptionController.text.trim(),
+                      stock: stock,
+                      imageUrl: imageResult ?? '',
+                    );
                   } catch (e) {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Error: $e')),
                       );
                     }
+                    return;
+                  }
+
+                  // Refresh the product list so the new item appears.
+                  if (mounted) {
+                    setState(() => _productsFuture = _appwrite.getProducts());
                   }
 
                   setState(() => isLoading = false);
