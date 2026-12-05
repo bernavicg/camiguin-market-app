@@ -196,6 +196,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         itemCount: _images.length,
         onPageChanged: (index) => setState(() => _currentImageIndex = index),
         itemBuilder: (context, index) {
+          final imageUrl = _images[index];
+          if (imageUrl.isNotEmpty) {
+            return Image.network(
+              imageUrl,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => Center(
+                child: Icon(
+                  Icons.shopping_bag,
+                  size: 120,
+                  color: AppColors.primary.withOpacity(0.5),
+                ),
+              ),
+            );
+          }
           return Center(
             child: Icon(
               Icons.shopping_bag,

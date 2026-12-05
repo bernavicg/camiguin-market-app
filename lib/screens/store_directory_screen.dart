@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
+
 class StoreDirectoryScreen extends StatefulWidget {
   const StoreDirectoryScreen({super.key});
 
@@ -139,17 +140,23 @@ class _StoreDirectoryScreenState extends State<StoreDirectoryScreen> {
                           Row(
                             children: [
                               // Store logo
-                              Container(
-                                width: 60,
-                                height: 60,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryLight.withOpacity(0.15),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.store,
-                                  size: 32,
-                                  color: AppColors.primary,
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  store['image'] as String,
+                                  width: 60,
+                                  height: 60,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => Container(
+                                    width: 60,
+                                    height: 60,
+                                    color: AppColors.primaryLight.withOpacity(0.15),
+                                    child: const Icon(
+                                      Icons.store,
+                                      size: 32,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 12),

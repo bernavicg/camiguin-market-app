@@ -90,7 +90,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         setState(() {
           orderCount = ordersList?.length ?? 0;
           totalRevenue = ordersList?.fold<double>(0, (sum, order) {
-            final totalStr = order['total'] ?? '0';
+            final totalStr = order.data['total']?.toString() ?? '0';
             final totalNum = double.tryParse(totalStr) ?? 0.0;
             return sum + totalNum;
           }) ?? 0.0;
@@ -162,8 +162,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     DataColumn(label: Text('User ID')),
                   ],
                   rows: users.map((user) {
-                    final name = user['displayName'] ?? 'unknown';
-                    final userId = (user['userId'] ?? user.id).toString();
+                    final name = user.data['displayName']?.toString() ?? 'unknown';
+                    final userId = (user.data['userId'] ?? user.\$id).toString();
                     final shortId =
                         userId.length > 8 ? '${userId.substring(0, 8)}...' : userId;
                     return DataRow(cells: [
@@ -203,13 +203,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     DataColumn(label: Text('Created')),
                   ],
                   rows: orders.map((order) {
-                    final total = order['total'] ?? '0';
-                    final status = order['status'] ?? 'pending';
-                    final created = order['createdAt'] != null
-                        ? order['createdAt'].toString().substring(0, 10)
+                    final total = order.data['total']?.toString() ?? '0';
+                    final status = order.data['status']?.toString() ?? 'pending';
+                    final created = order.\$createdAt.isNotEmpty
+                        ? order.\$createdAt.substring(0, 10)
                         : 'unknown';
                     return DataRow(cells: [
-                      DataCell(Text('#${order.id}')),
+                      DataCell(Text('#${order.\$id}')),
                       DataCell(Text('₱$total')),
                       DataCell(Text(status)),
                       DataCell(Text(created)),
@@ -242,7 +242,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 // Count orders by status
                 final statusCounts = <String, int>{};
                 for (var order in orders) {
-                  final status = order['status'] ?? 'unknown';
+                  final status = order.data['status']?.toString() ?? 'unknown';
                   statusCounts[status] = (statusCounts[status] ?? 0) + 1;
                 }
                 if (statusCounts.isEmpty) {

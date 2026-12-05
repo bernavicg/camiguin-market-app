@@ -23,9 +23,21 @@ class ProductCard extends StatelessWidget {
                   color: AppColors.primaryLight.withOpacity(0.15),
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                 ),
-                child: const Center(
-                  child: Icon(Icons.shopping_bag, size: 48, color: AppColors.primary),
-                ),
+                child: product.imageUrls.isNotEmpty && product.imageUrls.first.isNotEmpty
+                    ? ClipRRect(
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                        child: Image.network(
+                          product.imageUrls.first,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          errorBuilder: (context, error, stackTrace) => const Center(
+                            child: Icon(Icons.shopping_bag, size: 48, color: AppColors.primary),
+                          ),
+                        ),
+                      )
+                    : const Center(
+                        child: Icon(Icons.shopping_bag, size: 48, color: AppColors.primary),
+                      ),
               ),
             ),
             Padding(
