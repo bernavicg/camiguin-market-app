@@ -77,7 +77,7 @@ class AppwriteService {
   Future<models.User?> getCurrentUser() async {
     try {
       return await _account.get();
-    } catch (_) {
+    } on AppwriteException catch (_) {
       // Appwrite throws (e.g. 401) instead of returning null without a session.
       return null;
     }
@@ -120,11 +120,28 @@ class AppwriteService {
         final user = await getCurrentUser();
         if (user != null) {
           await ensureProfile(user);
-          return updateProfileDisplayName(displayName);
+          // Retry the update after ensuring the profile exists — use a loop guard
+          // to prevent recursive loops (max 3 attempts).
+          for (int i = 0; i < 3; i++) {
+            final retryDocs = await _databases.listDocuments(
+              databaseId: 'market',
+              collectionId: 'profiles',
+              queries: [Query.equal('userId', user.$id), Query.limit(1)],
+            );
+            if (retryDocs.documents.isNotEmpty) {
+              final retryDocId = retryDocs.documents.first.$id;
+              await _databases.updateDocument(
+                databaseId: 'market',
+                collectionId: 'profiles',
+                documentId: retryDocId,
+                data: {'displayName': displayName},
+              );
+              return true;
+            }
+          }
+          return false;
         }
       }
-      return false;
-    } catch (_) {
       return false;
     }
   }
@@ -203,7 +220,7 @@ class AppwriteService {
       );
       return result.documents;
     } catch (e) {
-      throw Exception('Failed to fetch orders: $e');
+      throw Exception('Failed to fetch users: $e');
     }
   }
 
@@ -272,7 +289,7 @@ class AppwriteService {
     try {
       return await _databases.createDocument(
         databaseId: 'market',
-        collectionId: 'orders',
+        collectionId: 'products',
         documentId: ID.unique(),
         data: {
           'buyerId': buyerId,
