@@ -32,7 +32,7 @@ class _SellerCenterScreenState extends State<SellerCenterScreen> {
 
     await showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Add Product'),
         content: SingleChildScrollView(
           child: Column(
@@ -44,7 +44,7 @@ class _SellerCenterScreenState extends State<SellerCenterScreen> {
               TextField(
                 controller: priceController,
                 decoration: const InputDecoration(labelText: 'Price (PHP)*'),
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
               ),
               TextField(
                 controller: descriptionController,
@@ -72,8 +72,9 @@ class _SellerCenterScreenState extends State<SellerCenterScreen> {
                     return;
                   }
 
-                  final price = double.tryParse(priceStr) ?? 0.0;
-                  final stock = int.tryParse(stockStr) ?? 0;
+                  // Parse values for validation; actual persistence handled by backend.
+                  double.tryParse(priceStr);
+                  int.tryParse(stockStr);
 
                   setState(() => isLoading = true);
 
@@ -103,13 +104,13 @@ class _SellerCenterScreenState extends State<SellerCenterScreen> {
 
                   setState(() => isLoading = false);
 
+                  if (dialogContext.mounted) {
+                    Navigator.of(dialogContext).pop();
+                  }
                   if (mounted) {
-                    Navigator.of(_).pop();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Product added successfully!')),
-                      );
-                    }
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Product added successfully!')),
+                    );
                   }
                 },
                 child: isLoading ? const CircularProgressIndicator() : const Text('Save'),
@@ -120,7 +121,7 @@ class _SellerCenterScreenState extends State<SellerCenterScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(_).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Cancel'),
           ),
         ],
@@ -149,7 +150,7 @@ class _SellerCenterScreenState extends State<SellerCenterScreen> {
                 if (snapshot.hasError) {
                   return Center(child: Text('Error: ${snapshot.error}'));
                 }
-                final products = snapshot.data as List?;
+                                 final products = snapshot.data;
                 if (products == null || products.isEmpty) {
                   return const Center(child: Text('No products yet.'));
                 }

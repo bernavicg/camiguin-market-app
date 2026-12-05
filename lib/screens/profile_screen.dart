@@ -24,6 +24,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _checkSession() async {
     final user = await AppwriteService().getCurrentUser();
     if (user != null) {
+      if (!mounted) return;
       setState(() {
         _isLoggedIn = true;
         _displayName = user.email;
@@ -45,19 +46,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Session persisted automatically by Appwrite SDK (local storage).
       final user = await AppwriteService().getCurrentUser();
       if (user != null) {
+        if (!mounted) return;
         setState(() {
           _isLoggedIn = true;
           _displayName = user.email;
         });
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Logged in as ${user.email}')),
         );
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('User not found after login')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Login failed: $e')),
       );
@@ -68,14 +73,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await AppwriteService().logout();
       // Session cleared; Appwrite removes it from local storage.
+      if (!mounted) return;
       setState(() {
         _isLoggedIn = false;
         _displayName = null;
       });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Signed out')),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Sign out error: $e')),
       );

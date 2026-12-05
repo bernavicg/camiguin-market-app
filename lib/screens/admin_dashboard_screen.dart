@@ -152,7 +152,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 if (usersSnapshot.hasError) {
                   return Text('Error loading users: ${usersSnapshot.error}');
                 }
-                final users = usersSnapshot.data as List?;
+                final users = usersSnapshot.data;
                 if (users == null || users.isEmpty) {
                   return const Text('No users yet.');
                 }
@@ -167,7 +167,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     return DataRow(cells: [
                       DataCell(Text(email)),
                       DataCell(Text(user.id.substring(0, 8) + '...')),
-                      DataCell(const Text('Admin')),
+                      const DataCell(Text('Admin')),
                     ]);
                   }).toList(),
                 );
@@ -190,7 +190,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 if (ordersSnapshot.hasError) {
                   return Text('Error loading orders: ${ordersSnapshot.error}');
                 }
-                final orders = ordersSnapshot.data as List?;
+                final orders = ordersSnapshot.data;
                 if (orders == null || orders.isEmpty) {
                   return const Text('No orders yet.');
                 }
@@ -205,7 +205,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     final total = order['total'] ?? '0';
                     final status = order['status'] ?? 'pending';
                     final created = order['createdAt'] != null
-                        ? '${order['createdAt'].toString().substring(0, 10)}'
+                        ? order['createdAt'].toString().substring(0, 10)
                         : 'unknown';
                     return DataRow(cells: [
                       DataCell(Text('#${order.id}')),
@@ -234,7 +234,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 if (ordersSnapshot.hasError) {
                   return Text('Error: ${ordersSnapshot.error}');
                 }
-                final orders = ordersSnapshot.data as List?;
+                final orders = ordersSnapshot.data;
                 if (orders == null || orders.isEmpty) {
                   return const Text('No orders to chart.');
                 }
