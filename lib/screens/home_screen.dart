@@ -37,7 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _productsFuture = _appwrite.getProductModels();
+    _productsFuture = _appwrite.getProductModels(limit: 200);
   }
 
   @override
@@ -265,7 +265,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         TextButton(
                           onPressed: () => setState(() {
-                            _productsFuture = _appwrite.getProductModels();
+                            _productsFuture =
+                                _appwrite.getProductModels(limit: 200);
                           }),
                           child: const Text('Retry'),
                         ),
@@ -273,12 +274,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   );
                 }
-                final products = snapshot.data ?? const <Product>[];
+                // Only products with a real photo are shown: placeholder test
+                // rows (no imageIds) must not crowd out new seller uploads.
+                final products = (snapshot.data ?? const <Product>[])
+                    .where((product) => product.imageUrls.isNotEmpty)
+                    .toList();
                 if (products.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.all(16),
                     child: Text(
-                      'No products yet. Sellers can add products with photos in Seller Center.',
+                      'No products with photos yet. Sellers can add products with photos in Seller Center.',
                       style: TextStyle(color: AppColors.textSecondary),
                     ),
                   );
