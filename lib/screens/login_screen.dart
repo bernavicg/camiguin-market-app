@@ -60,9 +60,10 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
       if (!mounted) return;
-      final profileError = service.profileError;
-      if (profileError != null) {
-        _showSnackBar('Signed in, but saving your profile failed: $profileError');
+      try {
+        await service.ensureProfile(user);
+      } on AppwriteException catch (error) {
+        _showSnackBar('Signed in, but saving your profile failed: $error');
       }
       final onSignedIn = widget.onSignedIn;
       if (onSignedIn != null) {

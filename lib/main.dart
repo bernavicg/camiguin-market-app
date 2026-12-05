@@ -1,3 +1,4 @@
+import 'package:appwrite/appwrite.dart' show AppwriteException;
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 import 'screens/categories_screen.dart';
@@ -78,14 +79,18 @@ class _AuthGateState extends State<AuthGate> {
     final service = AppwriteService();
     final user = await service.getCurrentUser();
     if (!mounted) return;
-    if (user != null && service.profileError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Signed in, but saving your profile failed: ${service.profileError}',
+    if (user != null) {
+      try {
+        await service.ensureProfile(user);
+      } on AppwriteException catch (error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Signed in, but saving your profile failed: $error',
+            ),
           ),
-        ),
-      );
+        );
+      }
     }
     setState(() {
       _signedIn = user != null;

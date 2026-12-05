@@ -54,35 +54,30 @@ class AppwriteService {
   /// Retrieve the currently logged-in user, or null when there is no session.
   Future<models.User?> getCurrentUser() async {
     try {
-      final user = await _account.get();
-      await _ensureProfile(user);
-      return user;
+      return await _account.get();
     } catch (_) {
       // Appwrite throws (e.g. 401) instead of returning null without a session.
       return null;
     }
   }
 
-  /// The error from the last failed `profiles` document creation, if any.
-  ///
-  /// Profile creation must not block signing in, so it is not thrown here;
-  /// callers that can show it (e.g. the login screen) read it afterwards.
-  Object? profileError;
-
   /// Create the signed-in user's `profiles` document when it is missing.
   ///
   /// Registering only creates the Appwrite account, but the app lists users
   /// from the `profiles` collection, so without a document the account is
-  /// invisible in Admin → Users. The `userId` attribute is unique.
-  Future<void> _ensureProfile(models.User user) async {
-    profileError = null;
+  /// invisible in Admin → Users. The `userId` attribute is unique, so a
+  /// concurrent creation (race) is treated as success rather than an error.
+  ///
+  /// Throws on failure so callers can surface it; never call this from a path
+  /// that must stay signed in without catching the error.
+  Future<void> ensureProfile(models.User user) async {
+    final existing = await _databases.listDocuments(
+      databaseId: 'market',
+      collectionId: 'profiles',
+      queries: [Query.equal('userId', user.$id), Query.limit(1)],
+    );
+    if (existing.documents.isNotEmpty) return;
     try {
-      final existing = await _databases.listDocuments(
-        databaseId: 'market',
-        collectionId: 'profiles',
-        queries: [Query.equal('userId', user.$id), Query.limit(1)],
-      );
-      if (existing.documents.isNotEmpty) return;
       await _databases.createDocument(
         databaseId: 'market',
         collectionId: 'profiles',
@@ -97,10 +92,9 @@ class AppwriteService {
           Permission.update(Role.user(user.$id)),
         ],
       );
-    } catch (error) {
-      // A missing profile must never block using the app, but keep the error
-      // so the screen that signed in can show it.
-      profileError = error;
+    } on AppwriteException catch (error) {
+      // 409 = another call created it first (race); anything else is real.
+      if (error.code != 409) rethrow;
     }
   }
 
