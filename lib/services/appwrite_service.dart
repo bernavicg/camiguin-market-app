@@ -25,15 +25,25 @@ class AppwriteService {
     );
   }
 
-  /// Register a new account with email and password.
+  /// Register a new account with email and password, then sign it in.
   Future<models.User> register(String email, String password) async {
     final id = DateTime.now().millisecondsSinceEpoch.toString();
-    return await _account.create(
+    final user = await _account.create(
       userId: id,
       email: email,
       password: password,
-      name: '',
+      name: _displayName(email),
     );
+    // Current Appwrite versions no longer start a session on account creation.
+    await login(email, password);
+    return user;
+  }
+
+  /// A display name for [email]; Appwrite requires 1-128 characters.
+  static String _displayName(String email) {
+    final local = email.split('@').first.trim();
+    if (local.isEmpty) return 'Shopper';
+    return local.length <= 128 ? local : local.substring(0, 128);
   }
 
   /// Clear the local session.
