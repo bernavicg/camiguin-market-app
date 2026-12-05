@@ -63,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
       try {
         await service.ensureProfile(user);
       } on AppwriteException catch (error) {
-        _showSnackBar('Signed in, but saving your profile failed: $error');
+        _showError('Signed in, but saving your profile failed: $error');
       }
       final onSignedIn = widget.onSignedIn;
       if (onSignedIn != null) {
@@ -83,17 +83,13 @@ class _LoginScreenState extends State<LoginScreen> {
       'Cannot reach the server. Check your internet connection and try again.';
 
   /// Stops the spinner and shows [message] after a failed attempt.
-  void _showSnackBar(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
+  /// Stops the spinner and surfaces [message].
   void _showError(String message) {
     if (!mounted) return;
     setState(() => _isLoading = false);
-    _showSnackBar(message);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   /// A message for an [AppwriteException].
