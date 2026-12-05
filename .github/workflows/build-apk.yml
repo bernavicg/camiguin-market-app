@@ -2,9 +2,9 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, m3-payments]
   pull_request:
-    branches: [main]
+    branches: [main, m3-payments]
   workflow_dispatch:
 
 jobs:
