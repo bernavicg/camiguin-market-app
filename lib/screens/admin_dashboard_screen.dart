@@ -159,8 +159,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     DataColumn(label: Text('User ID')),
                   ],
                   rows: users.map((user) {
-                    final name = user.data['displayName']?.toString() ?? 'unknown';
+                    final rawName =
+                        user.data['displayName']?.toString().trim() ?? '';
                     final userId = (user.data['userId'] ?? user.$id).toString();
+                    // Old rows stored the user ID as the display name; treat
+                    // those (and blanks) as unnamed instead of repeating the ID.
+                    final hasName =
+                        rawName.isNotEmpty && rawName != userId;
+                    final name = hasName ? rawName : 'Unnamed shopper';
                     final shortId =
                         userId.length > 8 ? '${userId.substring(0, 8)}...' : userId;
                     return DataRow(cells: [
