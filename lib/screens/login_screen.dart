@@ -62,13 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       final profileError = service.profileError;
       if (profileError != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Signed in, but saving your profile failed: $profileError',
-            ),
-          ),
-        );
+        _showSnackBar('Signed in, but saving your profile failed: $profileError');
       }
       final onSignedIn = widget.onSignedIn;
       if (onSignedIn != null) {
@@ -88,12 +82,17 @@ class _LoginScreenState extends State<LoginScreen> {
       'Cannot reach the server. Check your internet connection and try again.';
 
   /// Stops the spinner and shows [message] after a failed attempt.
-  void _showError(String message) {
+  void _showSnackBar(String message) {
     if (!mounted) return;
-    setState(() => _isLoading = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    _showSnackBar(message);
   }
 
   /// A message for an [AppwriteException].

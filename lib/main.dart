@@ -75,8 +75,18 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _checkSession() async {
-    final user = await AppwriteService().getCurrentUser();
+    final service = AppwriteService();
+    final user = await service.getCurrentUser();
     if (!mounted) return;
+    if (user != null && service.profileError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Signed in, but saving your profile failed: ${service.profileError}',
+          ),
+        ),
+      );
+    }
     setState(() {
       _signedIn = user != null;
       _checking = false;
