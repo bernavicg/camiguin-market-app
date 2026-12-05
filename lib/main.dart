@@ -83,6 +83,7 @@ class _AuthGateState extends State<AuthGate> {
       try {
         await service.ensureProfile(user);
       } on AppwriteException catch (error) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

@@ -65,6 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
       } on AppwriteException catch (error) {
         _showError('Signed in, but saving your profile failed: $error');
       }
+      if (!mounted) return;
       final onSignedIn = widget.onSignedIn;
       if (onSignedIn != null) {
         onSignedIn();

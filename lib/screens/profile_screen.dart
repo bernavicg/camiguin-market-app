@@ -25,7 +25,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     setState(() {
       _isLoggedIn = user != null;
-      _displayName = user != null ? (user.name?.isNotEmpty ?? false ? user.name : user.email) : null;
+      _displayName = user != null ? (user.name.isNotEmpty ? user.name : user.email) : null;
     });
   }
 
@@ -80,7 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Show a dialog to edit the user's display name.
   Future<bool?> _editDisplayName(String currentName) async {
     final TextEditingController controller =
-        TextEditingController(text: currentName ?? '');
+        TextEditingController(text: currentName);
     return showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -112,6 +112,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               }
               if (!mounted) return;
               await _updateProfileDisplayName(proposed);
+              if (!mounted) return;
               Navigator.of(context).pop(true);
             },
             child: const Text('Save'),
