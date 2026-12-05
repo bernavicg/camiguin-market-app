@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../models/product.dart';
 import '../widgets/product_card.dart';
+import '../services/appwrite_service.dart';
 import 'product_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -30,12 +31,14 @@ class _HomeScreenState extends State<HomeScreen> {
     {'name': 'Camiguin Delights', 'location': 'Catarman', 'rating': 4.9, 'products': 32},
   ];
 
-  final List<Product> _bestSelling = const [
-    Product(id: '1', name: 'Fresh Camote', description: 'Fresh sweet potato from Camiguin highlands.', price: 45.00, unit: 'kg', stock: 120, rating: 4.7, category: 'Fruits & Vegetables', sellerId: 's1', sellerName: 'Kamote King', storeId: 'st1', storeName: 'Kamote King', totalSold: 340),
-    Product(id: '2', name: 'Dried Mango', description: 'Premium dried mango slices, sun-dried.', price: 120.00, unit: 'pack', stock: 50, rating: 4.9, category: 'Grocery', sellerId: 's2', sellerName: 'Camiguin Delights', storeId: 'st2', storeName: 'Camiguin Delights', totalSold: 520),
-    Product(id: '3', name: 'Fresh Fish', description: 'Fresh catch of the day from Sagay waters.', price: 180.00, unit: 'kg', stock: 30, rating: 4.5, category: 'Seafood', sellerId: 's3', sellerName: 'Fresh Catch Co.', storeId: 'st3', storeName: 'Fresh Catch Co.', totalSold: 180),
-    Product(id: '4', name: 'Native Rice', description: 'Locally grown native rice, unpolished.', price: 65.00, unit: 'kg', stock: 200, rating: 4.8, category: 'Rice & Grains', sellerId: 's1', sellerName: 'Kamote King', storeId: 'st1', storeName: 'Kamote King', totalSold: 890),
-  ];
+  final AppwriteService _appwrite = AppwriteService();
+  late Future<List<Product>> _productsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _productsFuture = _appwrite.getProductModels();
+  }
 
   @override
   void dispose() {
@@ -240,33 +243,73 @@ class _HomeScreenState extends State<HomeScreen> {
             
             const SizedBox(height: 24),
             
-            // Best Selling Products
+            // Products uploaded by sellers, straight from Appwrite.
             _buildSectionHeader('Best Selling'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 0.75,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                itemCount: _bestSelling.length,
-                itemBuilder: (context, index) {
-                  final product = _bestSelling[index];
-                  return ProductCard(
-                    product: product,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ProductDetailsScreen(product: product),
-                      ),
+            FutureBuilder<List<Product>>(
+              future: _productsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        Text(
+                          'Could not load products: ${snapshot.error}',
+                          style: const TextStyle(color: AppColors.textSecondary),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _productsFuture = _appwrite.getProductModels();
+                          }),
+                          child: const Text('Retry'),
+                        ),
+                      ],
                     ),
                   );
-                },
-              ),
+                }
+                final products = snapshot.data ?? const <Product>[];
+                if (products.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'No products yet. Sellers can add products with photos in Seller Center.',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      childAspectRatio: 0.75,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                    ),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return ProductCard(
+                        product: product,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProductDetailsScreen(product: product),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
             
             const SizedBox(height: 24),
