@@ -33,11 +33,47 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final AppwriteService _appwrite = AppwriteService();
   late Future<List<Product>> _productsFuture;
+  late Future<List<String>> _categoryNamesFuture;
+
+  /// Live text from the search box; products are filtered as the buyer types.
+  String _searchQuery = '';
+  String? _selectedCategory;
 
   @override
   void initState() {
     super.initState();
     _productsFuture = _appwrite.getProductModels(limit: 200);
+    _categoryNamesFuture = _loadCategoryNames();
+  }
+
+  /// Auto-generated placeholder rows in `categories` are named like
+  /// `C1796325076274`; they must not become chips.
+  static final RegExp _placeholderCategory = RegExp(r'^C\d{6,}$');
+
+  /// Category chips come from the `categories` collection, in `sortOrder`.
+  Future<List<String>> _loadCategoryNames() async {
+    final documents = await _appwrite.getCategories();
+    final names = documents
+        .map((document) => document.data['name']?.toString().trim() ?? '')
+        .where((name) =>
+            name.isNotEmpty && !_placeholderCategory.hasMatch(name))
+        .toList();
+    return names;
+  }
+
+  /// Products the buyer should see: photo-bearing rows narrowed by the typed
+  /// query (name, description, store name) and the selected category chip.
+  List<Product> _filterProducts(List<Product> products) {
+    final query = _searchQuery.trim().toLowerCase();
+    return products.where((product) {
+      if (_selectedCategory != null && product.category != _selectedCategory) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return product.name.toLowerCase().contains(query) ||
+          product.description.toLowerCase().contains(query) ||
+          product.storeName.toLowerCase().contains(query);
+    }).toList();
   }
 
   @override
@@ -67,9 +103,21 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(16.0),
               child: TextField(
                 controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'Search products and stores...',
                   prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear),
+                          tooltip: 'Clear search',
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        ),
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(
@@ -80,7 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            
+
+            // Category chips, straight from the categories collection.
+            _buildCategoryChips(),
+
             // Promotional Banner
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -276,15 +327,42 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
                 // Only products with a real photo are shown: placeholder test
                 // rows (no imageIds) must not crowd out new seller uploads.
-                final products = (snapshot.data ?? const <Product>[])
+                final listed = (snapshot.data ?? const <Product>[])
                     .where((product) => product.imageUrls.isNotEmpty)
                     .toList();
-                if (products.isEmpty) {
+                if (listed.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.all(16),
                     child: Text(
                       'No products with photos yet. Sellers can add products with photos in Seller Center.',
                       style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  );
+                }
+                final products = _filterProducts(listed);
+                if (products.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _searchQuery.trim().isEmpty
+                              ? 'No products in "$_selectedCategory" yet.'
+                              : 'No products match "${_searchQuery.trim()}".',
+                          style: const TextStyle(color: AppColors.textSecondary),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {
+                              _searchQuery = '';
+                              _selectedCategory = null;
+                            });
+                          },
+                          child: const Text('Clear filters'),
+                        ),
+                      ],
                     ),
                   );
                 }
@@ -321,6 +399,44 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildCategoryChips() {
+    return FutureBuilder<List<String>>(
+      future: _categoryNamesFuture,
+      builder: (context, snapshot) {
+        final categories = snapshot.data ?? const <String>[];
+        if (categories.isEmpty) return const SizedBox.shrink();
+        return SizedBox(
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ChoiceChip(
+                  label: const Text('All'),
+                  selected: _selectedCategory == null,
+                  onSelected: (_) => setState(() => _selectedCategory = null),
+                ),
+              ),
+              for (final name in categories)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ChoiceChip(
+                    label: Text(name),
+                    selected: _selectedCategory == name,
+                    onSelected: (selected) => setState(
+                      () => _selectedCategory = selected ? name : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
